@@ -42,7 +42,7 @@ Desde una consola de PowerShell **como administrador**:
 ```powershell
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
   -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\DelfinNet-Sync\Sync-DelfinNet.ps1"'
-$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 3) -RepetitionDuration ([TimeSpan]::MaxValue)
+$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 3) -RepetitionDuration (New-TimeSpan -Days 3650)
 Register-ScheduledTask -TaskName "DelfinNet Sync" -Action $action -Trigger $trigger -RunLevel Highest -Description "Sincroniza ventas de DelfinNet con inventario-factory"
 ```
 

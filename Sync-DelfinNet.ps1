@@ -4,6 +4,8 @@
 # Uso manual: powershell -File Sync-DelfinNet.ps1
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $configPath = Join-Path $here 'config.ps1'
 
@@ -47,11 +49,16 @@ try {
 
     $query = @"
 SELECT nd.NotaDetId, nd.Fecha, n.ConFac, n.SinFac, nd.ItemId, i.ItemCod, i.ItemDes,
-       nd.CantidadSal, nd.AlmacenId, a.AlmacenDes, n.CompNro
+       nd.CantidadSal, nd.PrecioCos, nd.Importe, nd.AlmacenId, a.AlmacenDes, n.CompNro,
+       v.VentaId, v.VentaNro, v.MontoNet, c.ClienteDes, e.EstadoDes, tp.TipoPagoDes
 FROM invNotaDet nd
 JOIN invNota n ON n.NotaId = nd.NotaId
 JOIN invAlmacen a ON a.AlmacenId = nd.AlmacenId
 LEFT JOIN invItem i ON i.ItemId = nd.ItemId
+LEFT JOIN venVenta v ON v.CompNro = n.CompNro AND n.TipoCompId = 3
+LEFT JOIN venCliente c ON c.ClienteId = v.ClienteId
+LEFT JOIN tblEstado e ON e.EstadoId = v.EstadoId
+LEFT JOIN comTipoPago tp ON tp.TipoPagoId = v.TipoPagoId
 WHERE nd.TipoNotaId = 3
   AND nd.NotaDetId > @lastId
 ORDER BY nd.NotaDetId
@@ -69,11 +76,19 @@ ORDER BY nd.NotaDetId
             itemCod    = if ($reader['ItemCod'] -is [DBNull]) { $null } else { $reader['ItemCod'] }
             itemDes    = if ($reader['ItemDes'] -is [DBNull]) { $null } else { $reader['ItemDes'] }
             cantidad   = [double]$reader['CantidadSal']
+            unitCost   = if ($reader['PrecioCos'] -is [DBNull]) { 0 } else { [double]$reader['PrecioCos'] }
+            totalCost  = if ($reader['Importe'] -is [DBNull]) { 0 } else { [double]$reader['Importe'] }
             almacenId  = [int]$reader['AlmacenId']
             almacenDes = $reader['AlmacenDes']
             conFac     = [bool]$reader['ConFac']
             sinFac     = [bool]$reader['SinFac']
             compNro    = if ($reader['CompNro'] -is [DBNull]) { $null } else { [int]$reader['CompNro'] }
+            ventaId    = if ($reader['VentaId'] -is [DBNull]) { $null } else { [int64]$reader['VentaId'] }
+            ventaNro   = if ($reader['VentaNro'] -is [DBNull]) { $null } else { [int]$reader['VentaNro'] }
+            montoNet   = if ($reader['MontoNet'] -is [DBNull]) { $null } else { [double]$reader['MontoNet'] }
+            clienteDes = if ($reader['ClienteDes'] -is [DBNull]) { $null } else { $reader['ClienteDes'] }
+            estadoDes  = if ($reader['EstadoDes'] -is [DBNull]) { $null } else { $reader['EstadoDes'] }
+            tipoPagoDes = if ($reader['TipoPagoDes'] -is [DBNull]) { $null } else { $reader['TipoPagoDes'] }
         }
     }
     $reader.Close()
